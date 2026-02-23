@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Cookie Viewer</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;--surface:#111118;--surface2:#1a1a24;--border:#222230;--border2:#2e2e42;
+  --muted:#52526e;--muted-fg:#8888aa;--fg:#e8e8f0;--fg-dim:#b0b0cc;
+  --accent:#7c6af7;--accent2:#5b4fe0;--accent-soft:rgba(124,106,247,.1);--accent-border:rgba(124,106,247,.25);
+  --green:#34d399;--green-soft:rgba(52,211,153,.08);--green-border:rgba(52,211,153,.2);
+  --red:#f87171;--yellow:#fbbf24;
+  --font:'Syne',sans-serif;--mono:'JetBrains Mono',monospace;
+  --radius:10px;
+}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.6;min-height:100vh}
+
+/* Header */
+header{border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:rgba(10,10,15,.92);backdrop-filter:blur(16px);z-index:100}
+.logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:16px;letter-spacing:-.02em}
+.logo-mark{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:15px;box-shadow:0 0 20px rgba(124,106,247,.3)}
+.hright{display:flex;gap:8px;align-items:center}
+.badge{background:var(--surface2);border:1px solid var(--border2);border-radius:20px;padding:3px 12px;font-size:12px;color:var(--muted-fg);font-family:var(--mono);font-weight:500}
+.btn{display:inline-flex;align-items:center;gap:6px;border-radius:8px;font-family:var(--font);font-size:13px;font-weight:600;padding:7px 14px;cursor:pointer;transition:all .15s;border:1px solid var(--border2);background:transparent;color:var(--muted-fg)}
+.btn:hover{color:var(--fg);border-color:var(--accent-border);background:var(--accent-soft)}
+.btn-accent{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-accent:hover{background:var(--accent2);border-color:var(--accent2);color:#fff}
+
+/* Landing */
+main{padding:28px;max-width:1300px;margin:0 auto}
+#landing{display:flex;flex-direction:column;gap:16px}
+.land-title{font-size:28px;font-weight:800;letter-spacing:-.03em;margin-bottom:4px}
+.land-title span{background:linear-gradient(90deg,var(--accent),#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.land-sub{color:var(--muted-fg);font-size:14px;margin-bottom:8px}
+
+.options-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.options-grid{grid-template-columns:1fr}}
+
+.option-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px;transition:border-color .2s}
+.option-card:hover{border-color:var(--border2)}
+.option-label{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:2px}
+.option-title{font-size:16px;font-weight:700}
+.option-desc{font-size:12px;color:var(--muted-fg);line-height:1.5}
+
+/* Upload zone */
+.upload-zone{border:2px dashed var(--border2);border-radius:10px;padding:28px;text-align:center;cursor:pointer;transition:all .2s}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:var(--accent-soft)}
+.upload-zone p{color:var(--muted-fg);font-size:13px;margin-top:6px}
+.upload-icon{font-size:28px;margin-bottom:6px}
+#file-input{display:none}
+
+/* Textarea */
+textarea{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;color:var(--fg);font-family:var(--mono);font-size:11.5px;padding:12px;outline:none;resize:vertical;min-height:140px;line-height:1.6;transition:border-color .15s}
+textarea:focus{border-color:var(--accent)}
+textarea::placeholder{color:var(--muted)}
+
+.hint{font-size:11px;color:var(--muted);font-family:var(--mono);background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:6px 10px}
+
+/* Viewer */
+#viewer{display:none}
+.stats-bar{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 18px;flex:1;min-width:100px;transition:border-color .2s}
+.stat-card:hover{border-color:var(--border2)}
+.stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:4px}
+.stat-value{font-size:24px;font-weight:800;font-family:var(--mono);letter-spacing:-.02em}
+
+.controls{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.sw{flex:1;min-width:200px;position:relative}
+.si{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+input[type=text]{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--fg);font-family:var(--font);font-size:13px;padding:8px 12px 8px 36px;outline:none;transition:border-color .15s}
+input[type=text]:focus{border-color:var(--accent)}
+input::placeholder{color:var(--muted)}
+select{background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--fg);font-family:var(--font);font-size:13px;padding:8px 28px 8px 12px;outline:none;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2352526e' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;transition:border-color .15s}
+select:focus{border-color:var(--accent)}
+
+/* Groups */
+.groups{display:flex;flex-direction:column;gap:8px}
+.group{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:border-color .15s}
+.group:hover{border-color:var(--border2)}
+.gh{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;cursor:pointer;gap:12px;user-select:none}
+.gh:hover{background:rgba(255,255,255,.015)}
+.gl{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.di{width:34px;height:34px;border-radius:8px;background:var(--accent-soft);border:1px solid var(--accent-border);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--accent);flex-shrink:0;font-family:var(--mono)}
+.dn{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);letter-spacing:-.01em}
+.ds{font-size:11px;color:var(--muted-fg);font-weight:400}
+.gr{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.cnt{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:20px;padding:2px 9px;font-size:11px;color:var(--muted-fg);font-family:var(--mono);font-weight:500}
+.chev{color:var(--muted);transition:transform .2s;font-size:10px}
+.group.open .chev{transform:rotate(180deg)}
+.gbody{display:none;border-top:1px solid var(--border)}
+.group.open .gbody{display:block}
+
+table{width:100%;border-collapse:collapse}
+thead{background:rgba(255,255,255,.015)}
+th{text-align:left;padding:8px 16px;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--border)}
+td{padding:10px 16px;font-size:12px;border-bottom:1px solid rgba(34,34,48,.6);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.012)}
+.cn{font-family:var(--mono);font-weight:500;color:var(--fg)}
+.cv{font-family:var(--mono);color:var(--muted-fg);max-width:280px;word-break:break-all;font-size:11px}
+.ce{font-family:var(--mono);font-size:11px;white-space:nowrap}
+.ok{color:var(--green)}.sess{color:var(--yellow)}.exp{color:var(--red)}
+
+/* Buttons */
+.cbtn{display:inline-flex;align-items:center;gap:4px;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--muted);font-size:11px;padding:3px 9px;cursor:pointer;font-family:var(--font);font-weight:600;transition:all .15s;white-space:nowrap}
+.cbtn:hover{border-color:var(--border2);color:var(--fg)}
+.cbtn.copied{border-color:var(--green-border);color:var(--green);background:var(--green-soft)}
+.cgbtn{display:inline-flex;align-items:center;gap:5px;background:transparent;border:1px solid var(--border);border-radius:7px;color:var(--muted-fg);font-size:12px;padding:5px 11px;cursor:pointer;font-family:var(--font);font-weight:600;transition:all .15s}
+.cgbtn:hover{border-color:var(--accent-border);color:var(--accent);background:var(--accent-soft)}
+.cgbtn.copied{border-color:var(--green-border);color:var(--green);background:var(--green-soft)}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:12px 18px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;box-shadow:0 12px 40px rgba(0,0,0,.5);transform:translateY(80px);opacity:0;transition:all .3s cubic-bezier(.16,1,.3,1);z-index:200;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* Back btn */
+.back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--muted-fg);font-size:13px;font-weight:600;cursor:pointer;border:none;background:none;font-family:var(--font);padding:0;margin-bottom:16px;transition:color .15s}
+.back-btn:hover{color:var(--fg)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><div class="logo-mark">🍪</div> Cookie Viewer</div>
+  <div class="hright">
+    <span class="badge" id="tbadge" style="display:none">0 cookies</span>
+    <button class="btn" id="export-btn" style="display:none" onclick="exportAll()">⬇ Export</button>
+    <button class="btn" id="reset-btn" style="display:none" onclick="resetView()">↩ Reset</button>
+  </div>
+</header>
+
+<main>
+
+<!-- LANDING -->
+<div id="landing">
+  <div>
+    <div class="land-title">Firefox <span>Cookie Viewer</span></div>
+    <div class="land-sub">Paste or upload your cookies.txt file to view and manage your cookies</div>
+  </div>
+
+  <div class="options-grid">
+
+    <!-- Option 1: Paste -->
+    <div class="option-card">
+      <div>
+        <div class="option-label">Option 1</div>
+        <div class="option-title">📋 Paste from Notepad</div>
+        <div class="option-desc">Open your cookies.txt in Notepad, select all (Ctrl+A), copy (Ctrl+C), then paste below.</div>
+      </div>
+      <div class="hint">Format: ('host', 'name', 'value', expiry)</div>
+      <textarea id="paste-area" placeholder="('.google.com', 'AEC', 'AaJma5v...', 1787373371272)&#10;('accounts.google.com', 'OTZ', '8491956_52_52', 1774413378000)&#10;...paste your cookies here"></textarea>
+      <button class="btn btn-accent" onclick="loadPaste()">Load Cookies →</button>
+    </div>
+
+    <!-- Option 2: Upload -->
+    <div class="option-card">
+      <div>
+        <div class="option-label">Option 2</div>
+        <div class="option-title">📂 Upload File</div>
+        <div class="option-desc">Drag and drop your cookies.txt file, or click to browse and select it from your Desktop.</div>
+      </div>
+      <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <div class="upload-icon">📁</div>
+        <div style="font-weight:700;font-size:14px">Drop cookies.txt here</div>
+        <p>or click to browse</p>
+        <input type="file" id="file-input" accept=".txt,.sqlite" onchange="handleFile(event)"/>
+      </div>
+      <div class="hint">Supports cookies.txt exported from Firefox</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- VIEWER -->
+<div id="viewer">
+  <button class="back-btn" onclick="resetView()">← Load new file</button>
+
+  <div class="stats-bar">
+    <div class="stat-card"><div class="stat-label">Total</div><div class="stat-value" id="st">0</div></div>
+    <div class="stat-card"><div class="stat-label">Domains</div><div class="stat-value" id="sd">0</div></div>
+    <div class="stat-card"><div class="stat-label">Active</div><div class="stat-value" id="sa" style="color:var(--green)">0</div></div>
+    <div class="stat-card"><div class="stat-label">Expired</div><div class="stat-value" id="se" style="color:var(--red)">0</div></div>
+    <div class="stat-card"><div class="stat-label">Session</div><div class="stat-value" id="ss" style="color:var(--yellow)">0</div></div>
+  </div>
+
+  <div class="controls">
+    <div class="sw">
+      <svg class="si" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="search" placeholder="Search domains, names, values..." oninput="doFilter()"/>
+    </div>
+    <select id="fexp" onchange="doFilter()">
+      <option value="all">All cookies</option>
+      <option value="active">Active only</option>
+      <option value="expired">Expired only</option>
+      <option value="session">Session only</option>
+    </select>
+    <button class="btn" onclick="toggleAll(1)">Expand All</button>
+    <button class="btn" onclick="toggleAll(0)">Collapse All</button>
+  </div>
+
+  <div class="groups" id="groups"></div>
+</div>
+
+</main>
+
+<div class="toast" id="toast">
+  <span style="color:var(--green)">✓</span>
+  <span id="tmsg">Copied!</span>
+</div>
+
+<script>
+let ALL = [], grps = [];
+const now = Math.floor(Date.now() / 1000);
+
+function parseLine(line) {
+  line = line.trim();
+  if (!line) return null;
+  try {
+    // Match tuple format: ('host', 'name', 'value', expiry)
+    const m = line.match(/^\(?\s*['"](.+?)['"]\s*,\s*['"](.+?)['"]\s*,\s*['"]?(.*?)['"]?\s*,\s*(\d+)\s*\)?$/);
+    if (m) return { host: m[1], name: m[2], value: m[3], expiry: parseInt(m[4]) };
+  } catch(e) {}
+  return null;
+}
+
+function loadPaste() {
+  const raw = document.getElementById('paste-area').value;
+  const cookies = raw.split('\n').map(parseLine).filter(Boolean);
+  if (!cookies.length) { showToast('⚠ No valid cookies found — check the format'); return; }
+  showViewer(cookies);
+}
+
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const cookies = ev.target.result.split('\n').map(parseLine).filter(Boolean);
+    if (!cookies.length) { showToast('⚠ No valid cookies found in file'); return; }
+    showViewer(cookies);
+  };
+  reader.readAsText(file);
+}
+
+// Drag and drop
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) { const r = new FileReader(); r.onload = ev => { const cookies = ev.target.result.split('\n').map(parseLine).filter(Boolean); if (cookies.length) showViewer(cookies); }; r.readAsText(file); }
+});
+
+function showViewer(cookies) {
+  ALL = cookies;
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('viewer').style.display = 'block';
+  document.getElementById('tbadge').style.display = '';
+  document.getElementById('export-btn').style.display = '';
+  document.getElementById('reset-btn').style.display = '';
+  updateStats(ALL);
+  render(ALL);
+  showToast(`✓ Loaded ${cookies.length} cookies`);
+}
+
+function resetView() {
+  ALL = []; grps = [];
+  document.getElementById('landing').style.display = '';
+  document.getElementById('viewer').style.display = 'none';
+  document.getElementById('tbadge').style.display = 'none';
+  document.getElementById('export-btn').style.display = 'none';
+  document.getElementById('reset-btn').style.display = 'none';
+  document.getElementById('paste-area').value = '';
+  document.getElementById('search').value = '';
+}
+
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function expiry(ts) {
+  if (!ts || ts === 0) return { l: 'Session', c: 'sess' };
+  const s = ts > 9999999999 ? Math.floor(ts / 1000) : ts;
+  if (s < now) return { l: 'Expired', c: 'exp' };
+  return { l: new Date(s * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), c: 'ok' };
+}
+
+function abbr(h) { return h.replace(/^\./, '').substring(0, 2).toUpperCase(); }
+
+function groupBy(c) {
+  const m = {};
+  c.forEach(x => {
+    const k = x.host.replace(/^\./, '').toLowerCase();
+    if (!m[k]) m[k] = { host: k, cookies: [] };
+    m[k].cookies.push(x);
+  });
+  return Object.values(m).sort((a, b) => b.cookies.length - a.cookies.length);
+}
+
+function updateStats(c) {
+  const a = c.filter(x => { const s = x.expiry > 9999999999 ? Math.floor(x.expiry/1000) : x.expiry; return s > now; }).length;
+  const e = c.filter(x => { const s = x.expiry > 9999999999 ? Math.floor(x.expiry/1000) : x.expiry; return x.expiry > 0 && s <= now; }).length;
+  const s = c.filter(x => !x.expiry || x.expiry === 0).length;
+  const d = new Set(c.map(x => x.host.replace(/^\./, ''))).size;
+  document.getElementById('st').textContent = c.length;
+  document.getElementById('sd').textContent = d;
+  document.getElementById('sa').textContent = a;
+  document.getElementById('se').textContent = e;
+  document.getElementById('ss').textContent = s;
+  document.getElementById('tbadge').textContent = c.length + ' cookies';
+}
+
+function render(c) {
+  grps = groupBy(c);
+  const el = document.getElementById('groups');
+  if (!grps.length) { el.innerHTML = '<div style="text-align:center;padding:60px;color:var(--muted-fg)">No results found</div>'; return; }
+  el.innerHTML = grps.map((g, gi) => {
+    const rows = g.cookies.map(c => {
+      const e = expiry(c.expiry), sv = c.value.length > 60 ? c.value.substring(0, 60) + '…' : c.value;
+      return `<tr>
+        <td><span class="cn">${esc(c.name)}</span></td>
+        <td><span class="cv" title="${esc(c.value)}">${esc(sv) || '<span style="color:var(--muted)">empty</span>'}</span></td>
+        <td><span class="ce ${e.c}">${e.l}</span></td>
+        <td><button class="cbtn" onclick="cpv(event,'${esc(c.value)}')">⧉ Copy</button></td>
+      </tr>`;
+    }).join('');
+    return `<div class="group" id="g${gi}">
+      <div class="gh" onclick="tog(${gi})">
+        <div class="gl">
+          <div class="di">${abbr(g.host)}</div>
+          <div>
+            <div class="dn">${esc(g.host)}</div>
+            <div class="ds">${g.cookies.length} cookie${g.cookies.length !== 1 ? 's' : ''}</div>
+          </div>
+        </div>
+        <div class="gr">
+          <button class="cgbtn" onclick="cpg(event,${gi})">⧉ Copy All</button>
+          <span class="cnt">${g.cookies.length}</span>
+          <span class="chev">▼</span>
+        </div>
+      </div>
+      <div class="gbody">
+        <table>
+          <thead><tr><th>Name</th><th>Value</th><th>Expires</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function doFilter() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const f = document.getElementById('fexp').value;
+  const r = ALL.filter(c => {
+    const mq = !q || c.host.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || c.value.toLowerCase().includes(q);
+    const s = c.expiry > 9999999999 ? Math.floor(c.expiry/1000) : c.expiry;
+    const mf = f==='all' || (f==='active'&&s>now) || (f==='expired'&&c.expiry>0&&s<=now) || (f==='session'&&(!c.expiry||c.expiry===0));
+    return mq && mf;
+  });
+  updateStats(r);
+  render(r);
+}
+
+function tog(gi) { document.getElementById('g'+gi).classList.toggle('open'); }
+function toggleAll(o) { document.querySelectorAll('.group').forEach(g => g.classList[o?'add':'remove']('open')); }
+
+function cpv(e, val) {
+  e.stopPropagation();
+  const b = e.currentTarget;
+  navigator.clipboard.writeText(val).then(() => {
+    b.classList.add('copied'); b.textContent = '✓ Copied';
+    setTimeout(() => { b.classList.remove('copied'); b.textContent = '⧉ Copy'; }, 1500);
+    showToast('Value copied to clipboard');
+  });
+}
+
+function cpg(e, gi) {
+  e.stopPropagation();
+  const g = grps[gi]; if (!g) return;
+  const t = g.cookies.map(c => `${c.host}\t${c.name}\t${c.value}`).join('\n');
+  const b = e.currentTarget;
+  navigator.clipboard.writeText(t).then(() => {
+    b.classList.add('copied'); b.textContent = '✓ Copied!';
+    setTimeout(() => { b.classList.remove('copied'); b.textContent = '⧉ Copy All'; }, 1500);
+    showToast(`Copied ${g.cookies.length} cookies from ${g.host}`);
+  });
+}
+
+function exportAll() {
+  const t = ALL.map(c => `${c.host}\t${c.name}\t${c.value}\t${c.expiry}`).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' }));
+  a.download = 'cookies-export.txt';
+  a.click();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('tmsg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
